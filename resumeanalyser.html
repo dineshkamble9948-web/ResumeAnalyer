@@ -693,6 +693,79 @@
       margin-bottom: 20px;
       flex-wrap: wrap;
     }
+
+    .check-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 18px;
+    }
+
+    .check-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .check-pill.ok {
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+    }
+
+    .check-pill.miss {
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+    }
+
+    .priority-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 8px;
+      text-transform: uppercase;
+    }
+
+    .priority-high { background: #fdecea; color: #b71c1c; }
+    .priority-medium { background: #fff4e5; color: #b26a00; }
+    .priority-low { background: #e8f4fd; color: #0d47a1; }
+
+    .impact-tag {
+      float: right;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #27ae60;
+    }
+
+    .red-flag-item {
+      background: #fff5f5;
+      border-left: 4px solid #e74c3c;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      color: #7f1d1d;
+    }
+
+    .btn-sample {
+      background: #eef2ff;
+      color: #1e3c72;
+      border: 1px solid #c7d2fe;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 15px;
+    }
+
+    .btn-sample:hover {
+      background: #e0e7ff;
+    }
   </style>
 </head>
 <body>
@@ -771,6 +844,13 @@ BS in Computer Science..."></textarea>
       </div>
 
       <!-- API Configuration -->
+      <div class="form-group">
+        <label for="jobDescription">Target Job Description (Optional — for JD Keyword Match)</label>
+        <textarea id="jobDescription" style="min-height: 110px;" placeholder="Paste the job posting / requirements here to measure exact JD keyword alignment..."></textarea>
+      </div>
+
+      <button type="button" class="btn-sample" onclick="loadSampleResume()">✨ Load Sample Resume &amp; JD</button>
+
       <div class="api-config-section" style="background: #e8f5e9; border-left: 4px solid #27ae60;">
         <h4 style="color: #27ae60; margin: 0 0 10px 0;">✅ API Mode Active</h4>
         <p style="margin: 0; font-size: 0.9rem; color: #2d5016;">Analysis is being performed by the cloud API server for accurate scoring.</p>
@@ -808,6 +888,7 @@ BS in Computer Science..."></textarea>
         <div class="tabs">
           <button class="tab-btn active" onclick="switchTab('overview', this)">Overview</button>
           <button class="tab-btn" onclick="switchTab('keywords', this)">Keywords</button>
+          <button class="tab-btn" onclick="switchTab('impact', this)">JD &amp; Impact</button>
           <button class="tab-btn" onclick="switchTab('improvements', this)">Improvements</button>
           <button class="tab-btn" onclick="switchTab('details', this)">Details</button>
         </div>
@@ -820,6 +901,11 @@ BS in Computer Science..."></textarea>
         <!-- Keywords Tab -->
         <div class="tab-content" id="keywordsTab">
           <div class="keywords-section" id="keywordsSection"></div>
+        </div>
+
+        <!-- JD & Impact Tab -->
+        <div class="tab-content" id="impactTab">
+          <div class="metrics-section" id="impactSection"></div>
         </div>
 
         <!-- Improvements Tab -->
@@ -989,6 +1075,7 @@ BS in Computer Science..."></textarea>
     // Map button text to tab name
     let tabId = 'overview';
     if (e.target.textContent.includes('Keywords')) tabId = 'keywords';
+    else if (e.target.textContent.includes('Impact')) tabId = 'impact';
     else if (e.target.textContent.includes('Improvements')) tabId = 'improvements';
     else if (e.target.textContent.includes('Details')) tabId = 'details';
     
@@ -1032,6 +1119,7 @@ BS in Computer Science..."></textarea>
     const jobRole = document.getElementById('jobRole').value.trim();
     const resumeText = document.getElementById('resumeText').value.trim();
     const jobLevel = document.getElementById('jobLevel').value;
+    const jobDescription = (document.getElementById('jobDescription')?.value || '').trim();
 
     if (!jobRole || !resumeText) {
       alert('Please choose a job role and paste your resume text.');
@@ -1046,10 +1134,10 @@ BS in Computer Science..."></textarea>
     // Attempt API analysis first, then fallback to client-side analysis if needed
     let analysis;
     try {
-      analysis = await analyzeResumeViaAPI(jobRole, resumeText, jobLevel);
+      analysis = await analyzeResumeViaAPI(jobRole, resumeText, jobLevel, jobDescription);
     } catch (error) {
       console.warn('API Analysis failed, falling back to local analysis:', error);
-      analysis = performLocalAnalysis(jobRole, resumeText, jobLevel);
+      analysis = performLocalAnalysis(jobRole, resumeText, jobLevel, jobDescription);
       document.getElementById('loading').classList.remove('active');
       document.getElementById('resultsContent').style.display = 'block';
       document.getElementById('downloadBtn').style.display = 'block';
@@ -1065,7 +1153,7 @@ BS in Computer Science..."></textarea>
     window.currentAnalysis = analysis;
   }
 
-  async function analyzeResumeViaAPI(jobRole, resumeText, jobLevel) {
+  async function analyzeResumeViaAPI(jobRole, resumeText, jobLevel, jobDescription = '') {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), apiConfig.timeout);
 
@@ -1079,7 +1167,8 @@ BS in Computer Science..."></textarea>
         body: JSON.stringify({ 
           jobTitle: jobRole, 
           resumeText: resumeText,
-          experienceLevel: jobLevel
+          experienceLevel: jobLevel,
+          jobDescription: jobDescription
         }),
         signal: controller.signal
       });
@@ -1104,24 +1193,38 @@ BS in Computer Science..."></textarea>
 
   function mapApiAnalysis(apiData, jobRole, jobLevel, resumeText) {
     const resumeStats = {
-      wordCount: apiData.wordCount || resumeText.split(/\s+/).filter(Boolean).length,
+      wordCount: apiData.wordCount ?? resumeText.split(/\s+/).filter(Boolean).length,
       charCount: resumeText.length,
-      sections: apiData.sectionCount || 0,
-      bulletPoints: (resumeText.match(/[-•*]\s/g) || []).length
+      sections: apiData.sectionCount ?? 0,
+      bulletPoints: (resumeText.match(/^[-•*]\s/gm) || []).length
     };
 
     return {
       jobRole,
-      jobLevel,
-      atsScore: apiData.completenessScore || apiData.overallScore || 70,
-      keywordMatch: apiData.skillScore || 0,
-      formattingScore: apiData.structureScore || 75,
-      contentQuality: apiData.mlScore || apiData.overallScore || 70,
-      readabilityScore: apiData.structureScore || 70,
-      overallScore: apiData.overallScore || apiData.mlScore || 70,
+      jobLevel: apiData.experienceLevel || jobLevel,
+      atsScore: apiData.atsScore ?? apiData.overallScore ?? 0,
+      keywordMatch: apiData.keywordMatch ?? apiData.skillScore ?? 0,
+      formattingScore: apiData.formattingScore ?? apiData.formatting ?? 0,
+      formatting: apiData.formatting ?? apiData.formattingScore ?? 0,
+      contentQuality: apiData.contentQuality ?? apiData.overallScore ?? 0,
+      readabilityScore: apiData.readabilityScore ?? 0,
+      skillsMatch: apiData.skillsMatch ?? apiData.skillScore ?? 0,
+      experience: apiData.experience ?? 0,
+      education: apiData.education ?? 0,
+      projects: apiData.projects ?? 0,
+      keywordsATS: apiData.keywordsATS ?? apiData.atsScore ?? 0,
+      overallScore: apiData.overallScore ?? 0,
+      readinessLabel: apiData.readinessLabel || '',
       improvements: apiData.recommendations || [],
+      prioritizedRecommendations: apiData.prioritizedRecommendations || [],
       matchedKeywords: apiData.foundSkills || [],
       missingKeywords: apiData.missingSkills || [],
+      contactCheck: apiData.contactCheck || null,
+      sectionsFound: apiData.sectionsFound || [],
+      sectionsMissing: apiData.sectionsMissing || [],
+      impactAnalysis: apiData.impactAnalysis || null,
+      jdMatch: apiData.jdMatch || { provided: false, matchPercent: null, matchedTerms: [], missingTerms: [] },
+      redFlags: apiData.redFlags || [],
       resumeStats
     };
   }
@@ -1211,6 +1314,7 @@ BS in Computer Science..."></textarea>
     displayStats(analysis);
     displayMetrics(analysis);
     displayKeywords(analysis);
+    displayImpactAndJD(analysis);
     displayImprovements(analysis);
     displayDetails(analysis);
   }
@@ -1260,9 +1364,19 @@ BS in Computer Science..."></textarea>
 
   function displayMetrics(analysis) {
     const container = document.getElementById('metricsSection');
-    
+    const contact = analysis.contactCheck || {};
+    const contactPills = analysis.contactCheck ? `
+      <div class="check-pills">
+        <span class="check-pill ${contact.email ? 'ok' : 'miss'}">${contact.email ? '✓' : '✗'} Email</span>
+        <span class="check-pill ${contact.phone ? 'ok' : 'miss'}">${contact.phone ? '✓' : '✗'} Phone</span>
+        <span class="check-pill ${contact.linkedin ? 'ok' : 'miss'}">${contact.linkedin ? '✓' : '✗'} LinkedIn</span>
+        <span class="check-pill ${contact.github ? 'ok' : 'miss'}">${contact.github ? '✓' : '✗'} GitHub / Portfolio</span>
+      </div>
+    ` : '';
+
     container.innerHTML = `
       <h3>Key Metrics</h3>
+      ${contactPills}
       <div class="metric-item">
         <span class="metric-label">Target Job Role</span>
         <span class="metric-value">${analysis.jobRole}</span>
@@ -1276,13 +1390,62 @@ BS in Computer Science..."></textarea>
         <span class="metric-value">${Math.round(analysis.keywordMatch)}%</span>
       </div>
       <div class="metric-item">
+        <span class="metric-label">Content Quality &amp; Readability</span>
+        <span class="metric-value">${Math.round(analysis.contentQuality)}/100 · ${Math.round(analysis.readabilityScore)}/100</span>
+      </div>
+      <div class="metric-item">
         <span class="metric-label">ATS Compatibility</span>
-        <span class="metric-value">${analysis.atsScore >= 80 ? '✓ Good' : analysis.atsScore >= 60 ? '⚠ Fair' : '✗ Needs Work'}</span>
+        <span class="metric-value">${analysis.atsScore}/100 (${analysis.atsScore >= 80 ? '✓ Good' : analysis.atsScore >= 60 ? '⚠ Fair' : '✗ Needs Work'})</span>
       </div>
       <div class="metric-item">
         <span class="metric-label">Resume Status</span>
-        <span class="metric-value">${analysis.overallScore >= 80 ? '🚀 Excellent' : analysis.overallScore >= 60 ? '👍 Good' : '📝 Needs Work'}</span>
+        <span class="metric-value">${analysis.readinessLabel || (analysis.overallScore >= 80 ? '🚀 Excellent' : analysis.overallScore >= 60 ? '👍 Good' : '📝 Needs Work')}</span>
       </div>
+    `;
+  }
+
+  function displayImpactAndJD(analysis) {
+    const container = document.getElementById('impactSection');
+    if (!container) return;
+
+    const jd = analysis.jdMatch || { provided: false, matchPercent: null, matchedTerms: [], missingTerms: [] };
+    const impact = analysis.impactAnalysis || { totalBullets: 0, quantifiedBullets: 0, totalMetrics: 0, actionVerbsFound: [], weakPhrasesFound: [] };
+    const flags = analysis.redFlags || [];
+
+    container.innerHTML = `
+      <h3>🎯 Job Description Alignment</h3>
+      ${jd.provided ? `
+        <div class="metric-item">
+          <span class="metric-label">JD Keyword Match</span>
+          <span class="metric-value">${jd.matchPercent}%</span>
+        </div>
+        <div class="keywords-box" style="margin-top: 10px;">
+          <h4>✅ Matched JD Terms (${jd.matchedTerms.length})</h4>
+          <div>${jd.matchedTerms.map(t => `<span class="keyword-tag">${t}</span>`).join('') || '<span style="color:#666;">None</span>'}</div>
+        </div>
+        <div class="keywords-box" style="margin-top: 10px;">
+          <h4>❌ Missing JD Terms (${jd.missingTerms.length})</h4>
+          <div>${jd.missingTerms.map(t => `<span class="keyword-tag missing">${t}</span>`).join('') || '<span style="color:#27ae60;">All key JD terms covered!</span>'}</div>
+        </div>
+      ` : `<p style="color:#666; margin-bottom: 16px;">Paste a Target Job Description on the left to unlock exact JD keyword gap matching.</p>`}
+
+      <h3 style="margin-top: 20px;">⚡ Quantified Impact &amp; Action Verbs</h3>
+      <div class="metric-item">
+        <span class="metric-label">Quantified Metrics Detected</span>
+        <span class="metric-value">${impact.totalMetrics} (${impact.quantifiedBullets}/${impact.totalBullets} bullets)</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-label">Strong Action Verbs Used</span>
+        <span class="metric-value">${impact.actionVerbsFound.length}</span>
+      </div>
+      ${impact.actionVerbsFound.length ? `
+        <div style="margin: 10px 0;">
+          ${impact.actionVerbsFound.slice(0, 12).map(v => `<span class="keyword-tag">${v}</span>`).join('')}
+        </div>
+      ` : ''}
+
+      <h3 style="margin-top: 20px;">🚩 ATS Red Flags</h3>
+      ${flags.length ? flags.map(f => `<div class="red-flag-item">${f}</div>`).join('') : '<p style="color:#27ae60; font-weight:600;">✓ No major ATS red flags detected!</p>'}
     `;
   }
 
@@ -1307,12 +1470,18 @@ BS in Computer Science..."></textarea>
 
   function displayImprovements(analysis) {
     const container = document.getElementById('improvementsSection');
+    const prioritized = analysis.prioritizedRecommendations && analysis.prioritizedRecommendations.length
+      ? analysis.prioritizedRecommendations
+      : (analysis.improvements || []).map((msg) => ({ priority: 'Medium', category: 'General', impact: '', message: msg }));
 
     container.innerHTML = `
-      <h3>🔧 Recommended Improvements</h3>
-      ${analysis.improvements.map((imp, i) => `
+      <h3>🔧 Prioritized Recommendations</h3>
+      ${prioritized.map((item) => `
         <div class="improvement-item">
-          <strong>${i + 1}.</strong> ${imp}
+          <span class="priority-badge priority-${item.priority.toLowerCase()}">${item.priority}</span>
+          <strong>${item.category}</strong>
+          ${item.impact ? `<span class="impact-tag">${item.impact}</span>` : ''}
+          <div style="margin-top: 6px;">${item.message}</div>
         </div>
       `).join('')}
     `;
@@ -1419,9 +1588,41 @@ BS in Computer Science..."></textarea>
     }
   }
 
+  function loadSampleResume() {
+    document.getElementById('jobRole').value = 'web developer';
+    document.getElementById('jobLevel').value = 'mid';
+    document.getElementById('resumeText').value = `Dinesh Kamble
+Web Developer | dinesh.kamble@email.com | (555) 234-5678 | linkedin.com/in/dineshkamble | github.com/dineshkamble
+
+PROFESSIONAL SUMMARY
+Full-stack Web Developer with 3+ years of experience building scalable React, Node.js, and REST API applications.
+
+SKILLS
+HTML, CSS, JavaScript, TypeScript, React, Node.js, Express, MongoDB, SQL, Git, REST API, Responsive Design
+
+EXPERIENCE
+Software Engineer — Acme Tech (2023 - Present)
+- Architected and deployed a React + Node.js analytics dashboard used by 12,000+ monthly users, improving page load speed by 42%.
+- Engineered REST API endpoints with Express and SQL, reducing average query latency by 35%.
+- Automated CI/CD testing workflows with Git, cutting release regressions by 50%.
+
+Web Developer — Pixel Studio (2021 - 2023)
+- Built 15+ responsive web applications using HTML, CSS, JavaScript, and MongoDB.
+
+PROJECTS
+AI Resume Analyzer (2025)
+- Built an ATS scoring engine and serverless API achieving 99.9% uptime and sub-100ms response times.
+
+EDUCATION
+B.Tech in Computer Science — Indian Institute of Information Technology (2017 - 2021), GPA: 8.7/10`;
+
+    document.getElementById('jobDescription').value = `We are hiring a Mid-Level Web Developer with strong experience in React, TypeScript, Node.js, Express, SQL, REST API design, Git, CI/CD, and cloud deployment (AWS or Netlify). Experience optimizing performance and building responsive UIs is required.`;
+  }
+
   function clearInputs() {
-    document.getElementById('jobRole').value = '';
+    document.getElementById('jobRole').value = 'web developer';
     document.getElementById('resumeText').value = '';
+    document.getElementById('jobDescription').value = '';
     document.getElementById('resumeFile').value = '';
     document.getElementById('jobLevel').value = 'mid';
     document.getElementById('resultsSection').classList.add('hidden');

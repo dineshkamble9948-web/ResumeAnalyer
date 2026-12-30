@@ -9,13 +9,13 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname)));
 
 app.post('/api/analyze', (req, res) => {
-  const { jobTitle, resumeText, experienceLevel } = req.body;
+  const { jobTitle, resumeText, experienceLevel, jobDescription } = req.body;
   if (!jobTitle || !resumeText) {
     return res.status(400).json({ error: 'jobTitle and resumeText are required' });
   }
 
   try {
-    const analysis = performAnalysis(jobTitle, resumeText, experienceLevel);
+    const analysis = performAnalysis(jobTitle, resumeText, experienceLevel, jobDescription);
     return res.json(analysis);
   } catch (error) {
     console.error('Analysis error:', error);
